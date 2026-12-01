@@ -1,4 +1,5 @@
 import { BaseLogger, Bot } from "@hippodamia/bot";
+import { Context } from "cordis";
 
 import { I18n } from "@/utils/I18n";
 import ServerSettingsManager from "./managers/ServerSettingsManager";
@@ -9,9 +10,17 @@ import { wrapLogger, createNanoLogger } from "./utils";
 
 const pretty = require('@mechanicalhuman/bunyan-pretty')
 
+export const rootCtx = new Context()
+
+declare module 'cordis' {
+    interface Context { hippodamia?: Hippodamia }
+}
+
 export class Hippodamia {
 
-    static instance: Hippodamia;
+    static get instance(): Hippodamia {
+        return rootCtx.get('hippodamia')!
+    }
 
     logger!: BaseLogger;
 
@@ -24,8 +33,9 @@ export class Hippodamia {
      * @returns {Hippodamia} 
      */
     constructor() {
-        if (Hippodamia.instance)
-            return Hippodamia.instance;
+        const existing = rootCtx.get('hippodamia')
+        if (existing)
+            return existing
 
         const logger_level = ServerSettingsManager.instance.settings.logging.level;
 
@@ -50,6 +60,6 @@ export class Hippodamia {
         })
 
         this.i18n = new I18n('zh_cn', packageDirectorySync() + '/config/languages', this.logger).build() as any
-        Hippodamia.instance = this
+        rootCtx.set('hippodamia', this)
     }
 }
