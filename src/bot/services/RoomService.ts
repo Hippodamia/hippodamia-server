@@ -1,8 +1,17 @@
 import { GroupSettingsManager } from "../../managers/GroupSettingsManager";
 import { PlayerInfo, Room } from "../../types";
+import { rootCtx } from "../../cordis";
 
+declare module 'cordis' {
+    interface Context { rooms?: RoomService }
+}
 
-class RoomService {
+export class RoomService {
+
+    static get instance(): RoomService {
+        return rootCtx.get('rooms')!
+    }
+
     private rooms: Room[] = [];
     private allow_time_room = new Map<string, number>();
 
@@ -72,5 +81,6 @@ class RoomService {
 }
 
 const roomService = new RoomService();
+rootCtx.set('rooms', roomService);
 
 export default roomService;

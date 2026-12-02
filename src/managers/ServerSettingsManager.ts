@@ -3,6 +3,12 @@ import fs from 'node:fs';
 import { OneBotConfig } from '../adapters/OnebotAdapter';
 import { packageDirectorySync } from 'pkg-dir';
 import { QQGroupConfig } from '@/adapters/QQGroupAdapter';
+import { Context } from 'cordis';
+import { rootCtx } from '../cordis';
+
+declare module 'cordis' {
+    interface Context { serverSettings?: ServerSettingsManager }
+}
 
 
 interface HippodamiaAPISettings {
@@ -34,21 +40,25 @@ export type ServerSettings = HippodamiaAPISettings & (OnebotServerSettings | Tes
 };
 
 export default class ServerSettingsManager {
-    public static instance: ServerSettingsManager;
+    static get instance(): ServerSettingsManager {
+        return rootCtx.get('serverSettings')!
+    }
 
 
-    settings: ServerSettings;
+    settings!: ServerSettings;
 
-    path: string
+    path!: string
 
-    constructor(path?: string) {
+    constructor(path?: string, ctx: Context = rootCtx) {
+        const existing = ctx.get('serverSettings')
+        if (existing)
+            return existing
         if (!path)
             this.path = `${packageDirectorySync()}/config/settings.json`
         else
             this.path = path
-        if (!ServerSettingsManager.instance)
-            ServerSettingsManager.instance = this;
-        this.settings = this.defaultSetttings();
+        this.settings = this.defaultSetttings()
+        ctx.set('serverSettings', this)
 
         this.load()
 

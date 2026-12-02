@@ -3,19 +3,29 @@ import { GameModeSetting, GroupSetting } from "@/types";
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { packageDirectorySync } from 'pkg-dir'
+import { Context } from 'cordis';
+import { rootCtx } from '../cordis';
+
+declare module 'cordis' {
+    interface Context { groupSettings?: GroupSettingsManager }
+}
 
 export class GroupSettingsManager {
 
-    path = packageDirectorySync() + `/config/groups_settings.json`
+    path!: string
 
     settings: { 'global': GroupSetting, [key: string]: GroupSetting } = { 'global': {} }
 
-    static instance: GroupSettingsManager
+    static get instance(): GroupSettingsManager {
+        return rootCtx.get('groupSettings')!
+    }
 
-    constructor() {
-        if (GroupSettingsManager.instance)
-            return GroupSettingsManager.instance
-        GroupSettingsManager.instance = this
+    constructor({ ctx = rootCtx, path }: { ctx?: Context, path?: string } = {}) {
+        const existing = ctx.get('groupSettings')
+        if (existing)
+            return existing
+        this.path = path ?? packageDirectorySync() + `/config/groups_settings.json`
+        ctx.set('groupSettings', this)
         this.load()
     }
     public reload() {
