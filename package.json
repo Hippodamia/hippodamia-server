@@ -32,7 +32,6 @@
     "@hippodamia/bot": "^1.2.3",
     "@hippodamia/core": "^1.0.5",
     "@mechanicalhuman/bunyan-pretty": "^3.1.0",
-    "amesu": "^2.2.0",
     "bunyan": "^1.8.15",
     "drizzle-orm": "^0.30.10",
     "eventemitter3": "^5.0.1",
