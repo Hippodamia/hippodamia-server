@@ -2,7 +2,8 @@ import { paginationTemplate } from "./bot/templates/commonTemplate";
 
 import { startListen } from './api'
 import { readShops } from "./bot/services/configService";
-import { Hippodamia } from "./hippodamia";
+import { Hippodamia, rootCtx } from "./hippodamia";
+import { CommandRegistry } from "./cordis/commands";
 
 import { GroupSettingsManager } from './managers/GroupSettingsManager';
 import { CommandRouter } from './types';
@@ -138,68 +139,76 @@ const RouteWithPermission = (router: CommandRouter): CommandRouter => {
 }
 
 //指令树路由
-bot.cmd('/小马积分', RouteWithEnabled(Routers.queryUserCoins))
+const registerCommands = (registry: CommandRegistry) => {
+    registry.add('/小马积分', RouteWithEnabled(Routers.queryUserCoins))
 
-bot.cmd('/创建赛马 <mode>', RouteWithEnabled(RouteWithGroup(Routers.createRace)))
-bot.cmd('/race create <mode>', RouteWithEnabled(RouteWithGroup(Routers.createRace)))
+    registry.add('/创建赛马 <mode>', RouteWithEnabled(RouteWithGroup(Routers.createRace)))
+    registry.add('/race create <mode>', RouteWithEnabled(RouteWithGroup(Routers.createRace)))
 
-bot.cmd({ command: '/dev fake player <count>' }, RouteWithEnabled(RouteWithGroup(Routers.addFakePlayer)))
+    registry.add({ command: '/dev fake player <count>' }, RouteWithEnabled(RouteWithGroup(Routers.addFakePlayer)))
 
-bot.cmd('/race join <nick>', RouteWithEnabled(RouteWithGroup(Routers.joinRace)))
-bot.cmd('/加入赛马 <nick>', RouteWithEnabled(RouteWithGroup(Routers.joinRace)))
+    registry.add('/race join <nick>', RouteWithEnabled(RouteWithGroup(Routers.joinRace)))
+    registry.add('/加入赛马 <nick>', RouteWithEnabled(RouteWithGroup(Routers.joinRace)))
 
-bot.cmd('/race start', RouteWithEnabled(RouteWithGroup(Routers.startRace)))
-bot.cmd('/开始赛马', RouteWithEnabled(RouteWithGroup(Routers.startRace)))
+    registry.add('/race start', RouteWithEnabled(RouteWithGroup(Routers.startRace)))
+    registry.add('/开始赛马', RouteWithEnabled(RouteWithGroup(Routers.startRace)))
 
-bot.cmd('/shops <page>', RouteWithEnabled(Routers.showShops))
-bot.cmd('/小马商店 <page>', RouteWithEnabled(Routers.showShops))
+    registry.add('/shops <page>', RouteWithEnabled(Routers.showShops))
+    registry.add('/小马商店 <page>', RouteWithEnabled(Routers.showShops))
 
-//动态注册商店指令
-for (const shop of readShops()) {
-    bot.cmd(`/${shop.name} <page>`, RouteWithEnabled(Routers.showShopItems))
+    //动态注册商店指令
+    for (const shop of readShops()) {
+        registry.add(`/${shop.name} <page>`, RouteWithEnabled(Routers.showShopItems))
+    }
+
+    registry.add('/hippodamia|赛马 reload', RouteWithPermission(Routers.hippodamiaRoutes['reloadConfig']))
+    registry.add('/hippodamia|赛马 off', RouteWithPermission(Routers.hippodamiaRoutes.off))
+    registry.add('/hippodamia|赛马 on', RouteWithPermission(Routers.hippodamiaRoutes.on))
+    registry.add('/hippodamia|赛马 config', RouteWithPermission(Routers.hippodamiaRoutes.showGroupConfig))
+
+    // 重载事件
+    registry.add('hippodamia|赛马 reload random_events|re', (ctx) => {
+
+    })
+
+    registry.add('hippodamia|赛马 update random_events|re', (ctx) => {
+
+    })
+
+    //bot.commands.find(cmd => cmd.name == 'race')!.showHelp = true;
+
+
+    registry.add('/wiki|图鉴 event|事件|re list|l|列表 <page>', (ctx) => {
+        let page
+        if (ctx.args?.page && !isNaN(Number(ctx.args?.page)))
+            page = Number(ctx.args?.page)
+        else
+            page = 1
+        //create a string array of 100 items
+        ctx.reply(paginationTemplate(RandomEventManager.instance.getAll().map(event => event.alias + '|' + event.name), {
+            size: 10,
+            count: Number(page)
+        }, "/wiki event list <page>"))
+    })
+
+
+    registry.add('/ping <str>', (ctx) => {
+        console.log(ctx.args!.str)
+        ctx.reply('pong' + ctx.args!.str)
+    })
+
+    registry.add('赫尔好可爱', (ctx) => {
+        ctx.reply('哼哼...啊啊啊啊!')
+    })
+    registry.add('抢劫小马商店', (ctx) => {
+        ctx.reply('商店还没开放呢...')
+    })
 }
 
-bot.cmd('/hippodamia|赛马 reload', RouteWithPermission(Routers.hippodamiaRoutes['reloadConfig']))
-bot.cmd('/hippodamia|赛马 off', RouteWithPermission(Routers.hippodamiaRoutes.off))
-bot.cmd('/hippodamia|赛马 on', RouteWithPermission(Routers.hippodamiaRoutes.on))
-bot.cmd('/hippodamia|赛马 config', RouteWithPermission(Routers.hippodamiaRoutes.showGroupConfig))
-
-// 重载事件
-bot.cmd('hippodamia|赛马 reload random_events|re', (ctx) => {
-
-})
-
-bot.cmd('hippodamia|赛马 update random_events|re', (ctx) => {
-
-})
-
-//bot.commands.find(cmd => cmd.name == 'race')!.showHelp = true;
-
-
-bot.cmd('/wiki|图鉴 event|事件|re list|l|列表 <page>', (ctx) => {
-    let page
-    if (ctx.args?.page && !isNaN(Number(ctx.args?.page)))
-        page = Number(ctx.args?.page)
-    else
-        page = 1
-    //create a string array of 100 items
-    ctx.reply(paginationTemplate(RandomEventManager.instance.getAll().map(event => event.alias + '|' + event.name), {
-        size: 10,
-        count: Number(page)
-    }, "/wiki event list <page>"))
-})
-
-
-bot.cmd('/ping <str>', (ctx) => {
-    console.log(ctx.args!.str)
-    ctx.reply('pong' + ctx.args!.str)
-})
-
-bot.cmd('赫尔好可爱', (ctx) => {
-    ctx.reply('哼哼...啊啊啊啊!')
-})
-bot.cmd('抢劫小马商店', (ctx) => {
-    ctx.reply('商店还没开放呢...')
+const commandRegistry = new CommandRegistry(bot)
+rootCtx.effect(() => {
+    registerCommands(commandRegistry)
+    return () => commandRegistry.dispose()
 })
 
 
