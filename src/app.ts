@@ -19,7 +19,6 @@ import { resolve } from 'path';
 import { packageDirectorySync } from 'pkg-dir';
 
 import inquirer from "inquirer";
-import { QQGroupAdapter } from "./adapters/QQGroupAdapter";
 
 console.log('Hippodamia Server 启动中...')
 
@@ -215,13 +214,6 @@ switch (settings.mode) {
             bot.logger.info('OneBotAdapter already loaded')
     case 'test':
         break;
-    case 'qq-group':
-        if (!bot.adapters.find(adapter => adapter.info.name == 'qq-group'))
-            bot.load(new QQGroupAdapter(settings.bot))
-        logger.info('QQGroupAdapter loaded')
-        logger.warn('QQGroupAdapter is not fully supported yet, some features may not work properly')
-    //@ts-ignore
-    //bot.load(new SandboxAdapter("reverse"))
 }
 
 
