@@ -17,7 +17,6 @@ import { RandomEventManager } from './components/random-events/RandomEventManage
 import * as fs from 'fs';
 import { resolve } from 'path';
 import { packageDirectorySync } from 'pkg-dir';
-import { update, version } from "./update";
 
 import inquirer from "inquirer";
 import { QQGroupAdapter } from "./adapters/QQGroupAdapter";
@@ -29,7 +28,7 @@ console.log('Hippodamia Server 启动中...')
 if (!fs.existsSync(resolve('./package.json')))
     fs.writeFileSync(resolve('./package.json'), JSON.stringify({
         name: 'hippodamia-server',
-        version
+        version: '1.0.0-alpha'
     }))
 
 
@@ -53,10 +52,6 @@ if (!fs.existsSync(resolve('./config/settings.json'))) {
         } as ServerSettings
     ))
 }
-
-// 更新
-// if (Bun.env.NODE_ENV != 'development' && !await update())
-//     process.exit(0)
 
 
 // 根据启动参数载入配置文件
@@ -169,10 +164,6 @@ bot.cmd('hippodamia|赛马 reload random_events|re', (ctx) => {
 
 })
 
-bot.cmd('hippodamia|赛马 update random_events|re', (ctx) => {
-
-})
-
 //bot.commands.find(cmd => cmd.name == 'race')!.showHelp = true;
 
 
@@ -237,6 +228,6 @@ switch (settings.mode) {
 
 logger.info('启动 HTTP API服务')
 
-logger.info('温馨提示:请不要修改config内任何官方发布的文件(包括random_events下的事件脚本,languages下的default文件),这些内容会在版本更新时被强制替换成最新版本')
+logger.info('温馨提示:请不要修改config内任何官方发布的文件(包括random_events下的事件脚本,languages下的default文件),否则可能影响功能正常运行')
 startListen().then().catch(e => console.log(e));
 
