@@ -34,6 +34,7 @@
     "@mechanicalhuman/bunyan-pretty": "^3.1.0",
     "amesu": "^2.2.0",
     "bunyan": "^1.8.15",
+    "cordis": "3.18.1",
     "drizzle-orm": "^0.30.10",
     "eventemitter3": "^5.0.1",
     "fastify": "^4.28.1",
