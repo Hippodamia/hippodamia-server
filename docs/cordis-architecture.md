@@ -361,6 +361,28 @@ export const ScriptLoader: Plugin.Object<Context, { dir: string }> = {
 
 阶段 1-2 完全可以先合，收益立刻可见（模块边界变清楚）；阶段 5 才是真正把「内容」和「引擎」切开，风险和收益都最大。
 
+### 6.1 进度与前置阻塞（截至 `b802b39`）
+
+**已完成**
+
+| 阶段 | 提交 | 做了什么 | 测试 |
+|---|---|---|---|
+| 快速验证 | `baf09a9` | `rootCtx` 承载 `Hippodamia` 单例；房间 fork 的 `isolate('race')` + `ctx.effect` 回收手法被验证 | `tests/cordis.test.ts` |
+| 1 容器化（部分） | `9a5a0eb` | `serverSettings` / `groupSettings` / `rooms` / `bot` / `i18n` 挂根 ctx，旧单例退化为 `static get instance()` 访问器 | `tests/cordis-services.test.ts` |
+| 2 命令生命周期 | `b802b39` | `CommandRegistry`（注册前后可达对象差集判定归属 + 递归剪枝 + 可重入），`app.ts` 全部命令注册收进 `rootCtx.effect` | `tests/cordis-commands.test.ts` |
+
+阶段 0 的「命令注销能力」由本仓库的 `CommandRegistry` 覆盖，**不需要**改 `@hippodamia/bot`。已知局限：共享同一根命令链的两个插件，先 `dispose` 的一方会连带剪掉后注册的兄弟命令；`bot.regex` / `bot.middlewares` 的注销未做。
+
+**前置阻塞（在 `@hippodamia/core@1.0.5`，本仓库不可改）**
+
+- `Race.ts:36`：`onRaceRoundStart` 里位置是 `round.start` 却发了 `"round.end"`，`round.start` 永不触发。
+- `Track.ts:34`：`track.round.end` 发在 `horses` 循环内部（N 匹马发 N 次），`track.round.start` 从未发出。
+- `HipComponent` 需要放宽成「只要有 `emit`」的 `HipEmitter`，才能让 `race.components.push(roomCtx)` 一行桥接。
+
+阶段 4（总线切换）之前必须先在 core 侧修掉这三项，否则玩法插件监听 `round.start` 永远收不到事件。阶段 3 可以先做（它只依赖房间作用域与定时器，不依赖事件修复）。
+
+**环境阻塞（非代码问题）**：`amesu@2.2.0` 在 registry.npmjs.org 上的 tarball 404（该包元数据 0 个版本），而 `src/adapters/QQGroupAdapter.ts` 依赖它 —— 完整 `bun install`、`bun build src/app.ts`、`bun run src/app.ts` 在本机都无法执行，所有验证只到测试与 `tsc` 级别。
+
 ---
 
 ## 7. 风险与取舍
